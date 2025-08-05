@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Facebook OAuth</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .button {
+            background: #1877f2;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .button:hover {
+            background: #166fe5;
+        }
+        .button.instagram {
+            background: #e4405f;
+        }
+        .button.instagram:hover {
+            background: #d63384;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+        }
+        .error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Facebook OAuth</h1>
+        <p>Esta página testa se o popup do Facebook está funcionando corretamente.</p>
+        
+        <div>
+            <button class="button" onclick="testFacebookAuth()">🔗 Testar Facebook OAuth</button>
+            <button class="button instagram" onclick="testInstagramAuth()">📷 Testar Instagram OAuth</button>
+        </div>
+        
+        <div id="status" class="status">
+            <strong>Status:</strong> Clique em um dos botões acima para testar
+        </div>
+        
+        <div id="details" style="margin-top: 20px;"></div>
+    </div>
+
+    <script>
+        async function testFacebookAuth() {
+            const statusDiv = document.getElementById('status');
+            const detailsDiv = document.getElementById('details');
+            
+            statusDiv.innerHTML = '<strong>Status:</strong> Testando Facebook OAuth...';
+            statusDiv.className = 'status';
+            
+            try {
+                // Simular chamada para o backend
+                const response = await fetch('http://localhost:3001/api/oauth/facebook/connect', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer test-token',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.authUrl) {
+                        statusDiv.innerHTML = '<strong>Status:</strong> ✅ URL gerada com sucesso!';
+                        statusDiv.className = 'status success';
+                        
+                        detailsDiv.innerHTML = `
+                            <h3>Detalhes da resposta:</h3>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        `;
+                        
+                        // Abrir popup
+                        const popup = window.open(
+                            data.authUrl,
+                            'facebook_auth',
+                            'width=600,height=600,scrollbars=yes,resizable=yes'
+                        );
+                        
+                        if (popup) {
+                            statusDiv.innerHTML += '<br>✅ Popup aberto com sucesso!';
+                            
+                            // Verificar se o popup foi fechado
+                            const checkClosed = setInterval(() => {
+                                if (popup.closed) {
+                                    clearInterval(checkClosed);
+                                    statusDiv.innerHTML += '<br>🔄 Popup foi fechado';
+                                }
+                            }, 1000);
+                        } else {
+                            statusDiv.innerHTML += '<br>❌ Erro ao abrir popup (bloqueado pelo navegador)';
+                            statusDiv.className = 'status error';
+                        }
+                    } else {
+                        throw new Error('URL de autenticação não encontrada na resposta');
+                    }
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`Erro ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<strong>Status:</strong> ❌ Erro: ${error.message}`;
+                statusDiv.className = 'status error';
+                
+                detailsDiv.innerHTML = `
+                    <h3>Erro detalhado:</h3>
+                    <pre>${error.stack}</pre>
+                `;
+            }
+        }
+        
+        async function testInstagramAuth() {
+            const statusDiv = document.getElementById('status');
+            const detailsDiv = document.getElementById('details');
+            
+            statusDiv.innerHTML = '<strong>Status:</strong> Testando Instagram OAuth...';
+            statusDiv.className = 'status';
+            
+            try {
+                // Simular chamada para o backend
+                const response = await fetch('http://localhost:3001/api/oauth/instagram/connect', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer test-token',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.authUrl) {
+                        statusDiv.innerHTML = '<strong>Status:</strong> ✅ URL gerada com sucesso!';
+                        statusDiv.className = 'status success';
+                        
+                        detailsDiv.innerHTML = `
+                            <h3>Detalhes da resposta:</h3>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        `;
+                        
+                        // Abrir popup
+                        const popup = window.open(
+                            data.authUrl,
+                            'instagram_auth',
+                            'width=600,height=600,scrollbars=yes,resizable=yes'
+                        );
+                        
+                        if (popup) {
+                            statusDiv.innerHTML += '<br>✅ Popup aberto com sucesso!';
+                            
+                            // Verificar se o popup foi fechado
+                            const checkClosed = setInterval(() => {
+                                if (popup.closed) {
+                                    clearInterval(checkClosed);
+                                    statusDiv.innerHTML += '<br>🔄 Popup foi fechado';
+                                }
+                            }, 1000);
+                        } else {
+                            statusDiv.innerHTML += '<br>❌ Erro ao abrir popup (bloqueado pelo navegador)';
+                            statusDiv.className = 'status error';
+                        }
+                    } else {
+                        throw new Error('URL de autenticação não encontrada na resposta');
+                    }
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`Erro ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<strong>Status:</strong> ❌ Erro: ${error.message}`;
+                statusDiv.className = 'status error';
+                
+                detailsDiv.innerHTML = `
+                    <h3>Erro detalhado:</h3>
+                    <pre>${error.stack}</pre>
+                `;
+            }
+        }
+    </script>
+</body>
+</html> 

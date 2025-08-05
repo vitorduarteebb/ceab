@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # Banco de dados PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: ceab_postgres
+    environment:
+      POSTGRES_DB: ceab_admin
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ceab_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend da aplicação
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ceab_backend
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ceab_admin
+      DB_USER: postgres
+      DB_PASSWORD: postgres123
+      JWT_SECRET: seu_jwt_secret_super_seguro_aqui
+      JWT_EXPIRES_IN: 24h
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      FACEBOOK_ACCESS_TOKEN: ${FACEBOOK_ACCESS_TOKEN}
+      INSTAGRAM_ACCESS_TOKEN: ${INSTAGRAM_ACCESS_TOKEN}
+      INSTAGRAM_BUSINESS_ACCOUNT_ID: ${INSTAGRAM_BUSINESS_ACCOUNT_ID}
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ceab_network
+    restart: unless-stopped
+    command: npm run dev
+
+  # Frontend (será adicionado posteriormente)
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: ceab_frontend
+  #   environment:
+  #     REACT_APP_API_URL: http://localhost:5000/api
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - ./frontend:/app
+  #     - /app/node_modules
+  #   depends_on:
+  #     - backend
+  #   networks:
+  #     - ceab_network
+  #   restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  ceab_network:
+    driver: bridge 

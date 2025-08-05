@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Facebook OAuth</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .button {
+            background: #1877f2;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            width: 100%;
+        }
+        .button:hover {
+            background: #166fe5;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+        }
+        .error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        .info {
+            background: #e7f3ff;
+            border-left-color: #17a2b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Facebook OAuth</h1>
+        <p>Esta página testa se o redirecionamento para o Facebook está funcionando corretamente.</p>
+        
+        <div>
+            <button class="button" onclick="testFacebookOAuth()">🔗 Testar Login Facebook</button>
+        </div>
+        
+        <div id="status" class="status info">
+            <strong>Status:</strong> Clique no botão acima para testar o login do Facebook
+        </div>
+        
+        <div id="details" style="margin-top: 20px;"></div>
+    </div>
+
+    <script>
+        async function testFacebookOAuth() {
+            const statusDiv = document.getElementById('status');
+            const detailsDiv = document.getElementById('details');
+            
+            statusDiv.innerHTML = '<strong>Status:</strong> Testando OAuth do Facebook...';
+            statusDiv.className = 'status info';
+            
+            try {
+                // Chamar a API do backend
+                const response = await fetch('http://localhost:3001/api/oauth/facebook/connect', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer test-token',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.authUrl) {
+                        statusDiv.innerHTML = '<strong>Status:</strong> ✅ URL gerada com sucesso!';
+                        statusDiv.className = 'status success';
+                        
+                        detailsDiv.innerHTML = `
+                            <h3>Detalhes da resposta:</h3>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        `;
+                        
+                        // Abrir popup
+                        console.log('🌐 Abrindo popup para:', data.authUrl);
+                        const popup = window.open(
+                            data.authUrl,
+                            'facebook_auth',
+                            'width=600,height=600,scrollbars=yes,resizable=yes,location=yes,status=yes'
+                        );
+                        
+                        if (popup) {
+                            statusDiv.innerHTML += '<br>✅ Popup aberto com sucesso!';
+                            console.log('✅ Popup aberto com sucesso');
+                            
+                            // Verificar se o popup foi fechado
+                            const checkClosed = setInterval(() => {
+                                if (popup.closed) {
+                                    clearInterval(checkClosed);
+                                    statusDiv.innerHTML += '<br>🔄 Popup foi fechado';
+                                    console.log('🔄 Popup foi fechado');
+                                }
+                            }, 1000);
+                        } else {
+                            statusDiv.innerHTML += '<br>❌ Erro ao abrir popup (bloqueado pelo navegador)';
+                            statusDiv.className = 'status error';
+                            console.log('❌ Popup foi bloqueado pelo navegador');
+                        }
+                    } else {
+                        throw new Error('URL de autenticação não encontrada na resposta');
+                    }
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`Erro ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<strong>Status:</strong> ❌ Erro: ${error.message}`;
+                statusDiv.className = 'status error';
+                
+                detailsDiv.innerHTML = `
+                    <h3>Erro detalhado:</h3>
+                    <pre>${error.stack}</pre>
+                `;
+                
+                console.error('❌ Erro ao testar OAuth:', error);
+            }
+        }
+    </script>
+</body>
+</html> 
